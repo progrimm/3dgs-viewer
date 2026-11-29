@@ -489,6 +489,10 @@ libraries.
   looked at: HTTP 200, the title "3DGS Viewer" sits at the top of the panel (and of the bottom
   sheet at 390 px), no "My GIS module" text on the page, no console errors and no failed
   requests.
+- Live: the first push ran CI (run 46295516358, passed) and, after Pages was switched to
+  "GitHub Actions" as source, the Pages workflow (run 46295520175) deployed
+  <https://progrimm.github.io/3dgs-viewer/>. The same Playwright check on the live URL at
+  1600 and 390 px: HTTP 200, no console errors, no failed requests, screenshots looked at.
 - Not verified: opening a splat file after the move (no app code besides the link changed).
 
 2026-11-06, speed and efficiency (no feature removed):
