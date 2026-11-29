@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local environment files (never commit)
+.env
+.env.*
+!.env.example
+
+# Logs and caches
+*.log
+.eslintcache
+__pycache__/
+
+# Playwright output
+test-results/
+playwright-report/
+screenshots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

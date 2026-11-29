@@ -1,0 +1,969 @@
+/* The display face for titles, self-hosted (no request to a font CDN). */
+@import '@fontsource-variable/bricolage-grotesque/wdth.css';
+
+/* ---------- Design tokens ----------
+   Square geometry, like a survey sheet or a photogrammetric frame: boxes have no rounded
+   corners. Kept round on purpose: the measurement markers and the ends of the histogram bars.
+   The view frames carry fiducial marks (the corner marks of an aerial photo, used for its
+   interior orientation). */
+:root {
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* NTNU look: navy ink on white, NTNU blue for actions. */
+  --ink: #0f2a47;
+  --ink-muted: #44607f;
+  --blue: #00509e;
+  --blue-dark: #003c77;
+  --paper: #fff;
+  --wash: #eaf1f9;
+  --rule: #d3dee9;
+  --rule-strong: #9dbbe0;
+  --error: #c62828;
+
+  /* The 3D stage: NTNU navy, as the default 'navy' in config.js BACKGROUNDS. */
+  --stage: #0f2a47;
+  --stage-text: #fff;
+  --stage-muted: #c9d9ec;
+  --frame: rgb(255 255 255 / 16%);
+  --fiducial: rgb(201 217 236 / 55%);
+  --active: #7fb3e6;
+  --veil: rgb(15 42 71 / 82%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+}
+
+/* ---------- Base ---------- */
+html,
+body,
+#root,
+.stage {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Panel: a full-height sidebar on wide screens ---------- */
+.panel {
+  position: absolute;
+  /* The panel comes before the views in the DOM (first in tab order), so it is lifted above
+     them. Messages sit above it. */
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  /* Set by ControlPanel when the panel is resized. */
+  width: var(--panel-width, 300px);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  overflow-y: auto;
+  background: var(--paper);
+  box-sizing: border-box;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.panel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.panel__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.panel__toggle:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.panel__toggle svg {
+  transition: transform 150ms;
+}
+
+.panel__toggle[aria-expanded='false'] svg {
+  transform: rotate(180deg);
+}
+
+/* Drag handle on the panel's edge, between panel and panes. */
+.panel-resize {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--panel-width, 300px) - 5px);
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: var(--active);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.panel-resize:hover::after,
+.panel-resize:focus-visible::after,
+.panel-resize:active::after {
+  opacity: 1;
+}
+
+.panel-resize:focus-visible {
+  outline: none;
+}
+
+/* ---------- Opening files ---------- */
+.open-button {
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  background: var(--blue);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.open-button:hover {
+  background: var(--blue-dark);
+}
+
+.open-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Tools: collapsible sections, separated by rules ---------- */
+.tool {
+  border-top: 1px solid var(--rule);
+}
+
+/* The panel's last tool closes with a rule; the first sits below the file note. */
+.panel__body > .tool:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.open-button + .tool__note {
+  margin-bottom: var(--space-4);
+}
+
+.tool__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tool__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron: down when open, right when closed. */
+.tool__summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 150ms;
+}
+
+.tool:not([open]) > .tool__summary::after {
+  transform: rotate(-45deg);
+}
+
+.tool__summary:hover {
+  color: var(--blue);
+}
+
+.tool__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-stretch: 92%;
+  overflow-wrap: anywhere;
+}
+
+.tool__body {
+  padding-bottom: var(--space-4);
+}
+
+.tool__note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.tool__note:empty {
+  display: none;
+}
+
+.tool__note a {
+  color: var(--blue);
+}
+
+.tool__note code,
+.tool__mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.tool__label {
+  align-self: center;
+  margin-right: var(--space-2);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.tool__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tool__actions--spaced {
+  margin-top: var(--space-3);
+}
+
+.tool__details {
+  margin-top: var(--space-2);
+  font-size: 0.8rem;
+}
+
+.tool__details summary {
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+/* ---------- Buttons and fields ---------- */
+.chip {
+  padding: 5px var(--space-3);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--wash);
+}
+
+.chip[aria-pressed='true'] {
+  position: relative;
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--paper);
+}
+
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* A group of options reads as one segmented control: the chips share their borders. */
+.tool__actions[role='group'] {
+  gap: 0;
+  row-gap: var(--space-1);
+}
+
+.tool__actions[role='group'] .chip + .chip {
+  margin-left: -1px;
+}
+
+.tool__actions[role='group'] .chip:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.number-input,
+.photo-list {
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.number-input {
+  width: 4rem;
+  padding: var(--space-1) var(--space-2);
+}
+
+.photo-list {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.field__label {
+  flex: 1;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.field .number-input {
+  flex: none;
+}
+
+.range {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.range input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* ---------- Facts and tables ---------- */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.facts dt {
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.facts--spaced {
+  margin-top: var(--space-3);
+}
+
+/* Tables scroll sideways in a narrow panel instead of squeezing their headers. */
+.tool__note--error {
+  color: var(--error);
+}
+
+/* Coordinate-system control points: fixed columns, so the table fits the narrowest panel. */
+.frame-points {
+  table-layout: fixed;
+}
+
+.frame-points .frame-points__point {
+  width: 3.4rem;
+}
+
+.frame-points .frame-points__remove {
+  width: 1.9rem;
+}
+
+.frame-points td {
+  padding: 2px 1px;
+}
+
+.frame-points .number-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 4px;
+  text-align: right;
+}
+
+.frame-points .chip {
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+
+.table-scroll {
+  margin-top: var(--space-3);
+  overflow-x: auto;
+}
+
+.metrics {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics th,
+.metrics td {
+  padding: 3px var(--space-1);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+}
+
+.metrics thead th {
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.metrics th[scope='row'],
+.metrics thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.metrics thead th:first-child {
+  font-weight: 600;
+}
+
+/* ---------- One photo in detail ---------- */
+.photo-detail {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.photo-detail__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.histogram {
+  margin: var(--space-3) 0 0;
+}
+
+.histogram__caption {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.histogram__readout,
+.histogram__axis {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.histogram__chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-1);
+}
+
+.histogram__grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.histogram__tick {
+  fill: var(--ink-muted);
+  font-size: 8px;
+}
+
+.histogram__bar {
+  fill: var(--blue);
+}
+
+.histogram__bar--hover {
+  fill: var(--blue-dark);
+}
+
+/* ---------- Messages (toasts) ---------- */
+#messages {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 2 * var(--space-4)), 26rem);
+  pointer-events: none;
+}
+
+.message {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--blue);
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgb(15 42 71 / 28%);
+  font-size: 0.85rem;
+}
+
+.message--error {
+  border-left-color: var(--error);
+}
+
+/* ---------- 3D views: tiled panes ---------- */
+.stage {
+  position: relative;
+}
+
+/* On wide screens the panes start right of the panel, so it never covers a pane bar. */
+@media (min-width: 641px) {
+  .stage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: var(--panel-width, 300px);
+    width: auto;
+    height: auto;
+  }
+}
+
+.panes {
+  position: absolute;
+  inset: var(--space-2);
+}
+
+.pane {
+  position: absolute;
+  /* Half the gap between panes on each side; the divider sits in the gap. */
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+.pane__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--frame);
+  box-sizing: border-box;
+}
+
+.pane--active .pane__frame {
+  border-color: var(--active);
+}
+
+.pane__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-bottom: 1px solid var(--frame);
+  background: rgb(255 255 255 / 5%);
+  color: var(--stage-text);
+  font-size: 0.8rem;
+}
+
+.pane--active .pane__bar {
+  border-bottom-color: var(--blue);
+  background: var(--blue);
+}
+
+.pane__label {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 90%;
+}
+
+.pane__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--stage-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane--active .pane__title {
+  color: var(--stage-text);
+}
+
+.pane__button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--stage-text);
+  cursor: pointer;
+}
+
+.pane__button:hover {
+  background: rgb(255 255 255 / 16%);
+}
+
+.pane__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.pane__button:focus-visible {
+  outline-color: var(--stage-text);
+  outline-offset: -2px;
+}
+
+.pane__view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Fiducial marks: an L at each corner. */
+.pane__view::after {
+  --mark: var(--fiducial);
+  content: '';
+  position: absolute;
+  inset: var(--space-2);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--mark), var(--mark)) left top / 14px 1px,
+    linear-gradient(var(--mark), var(--mark)) left top / 1px 14px,
+    linear-gradient(var(--mark), var(--mark)) right top / 14px 1px,
+    linear-gradient(var(--mark), var(--mark)) right top / 1px 14px,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 14px 1px,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 1px 14px,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 14px 1px,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 1px 14px;
+  background-repeat: no-repeat;
+}
+
+.pane--active .pane__view::after {
+  --mark: var(--active);
+}
+
+/* In photo view the photo's frame carries its own marks. */
+.pane__view:has(.photo-overlay)::after {
+  display: none;
+}
+
+.pane__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.pane__canvas:focus-visible {
+  outline-color: var(--stage-text);
+  outline-offset: -4px;
+}
+
+.divider {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.divider--row {
+  width: 10px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+}
+
+.divider--column {
+  height: 10px;
+  transform: translateY(-50%);
+  cursor: row-resize;
+}
+
+/* A line in the middle of the grab area, shown on hover, focus and drag. */
+.divider::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: var(--active);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.divider--row::after {
+  width: 2px;
+}
+
+.divider--column::after {
+  height: 2px;
+}
+
+.divider:hover::after,
+.divider:focus-visible::after,
+.divider:active::after {
+  opacity: 1;
+}
+
+.divider:focus-visible {
+  outline: none;
+}
+
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(calc(100% - 2 * var(--space-5)), 24rem);
+  transform: translate(-50%, -50%);
+  padding: var(--space-4);
+  border: 1px dashed var(--stage-muted);
+  background: var(--veil);
+  color: var(--stage-muted);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.empty-state__title {
+  margin: 0 0 var(--space-2);
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.empty-state__text {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* "choose one" sits on the navy stage, where NTNU blue would be too dark. */
+.empty-state .link-button {
+  color: var(--stage-text);
+}
+
+.drop-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--stage-text);
+  background: var(--veil);
+  color: var(--stage-text);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+/* ---------- The photo over a pane in photo view ---------- */
+/* Only the swipe handle takes the pointer; the rest goes to the view. */
+.photo-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The photo's frame, marked like the pane by fiducials, here in white. */
+.photo-overlay__frame {
+  position: absolute;
+}
+
+.photo-overlay__frame::before {
+  --mark: var(--stage-text);
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  background:
+    linear-gradient(var(--mark), var(--mark)) left top / 18px 2px,
+    linear-gradient(var(--mark), var(--mark)) left top / 2px 18px,
+    linear-gradient(var(--mark), var(--mark)) right top / 18px 2px,
+    linear-gradient(var(--mark), var(--mark)) right top / 2px 18px,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 18px 2px,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 2px 18px,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 18px 2px,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 2px 18px;
+  background-repeat: no-repeat;
+}
+
+.photo-overlay__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.photo-overlay__handle {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.photo-overlay__handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: var(--stage-text);
+  box-shadow: 0 0 4px rgb(0 0 0 / 60%);
+}
+
+.photo-overlay__tag,
+.photo-overlay__legend {
+  position: absolute;
+  z-index: 2;
+  padding: 3px var(--space-2);
+  background: var(--veil);
+  color: var(--stage-text);
+  font-size: 0.72rem;
+}
+
+.photo-overlay__tag {
+  bottom: var(--space-3);
+  left: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-3));
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.photo-overlay__legend {
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+/* The same scale as differenceImage in utils/metrics.js: black, red, yellow, white. */
+.photo-overlay__ramp {
+  display: block;
+  width: 120px;
+  height: 8px;
+  background: linear-gradient(to right, #000 0%, #f00 33.3%, #ff0 66.7%, #fff 100%);
+}
+
+.photo-overlay__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.photo-overlay__readout {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 210px;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--blue);
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 30%);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+/* ---------- Mobile: panel becomes a bottom sheet ---------- */
+/* Keep the breakpoint in sync with MOBILE_QUERY in config.js. */
+@media (max-width: 640px) {
+  .panel-resize {
+    display: none;
+  }
+
+  .panel {
+    top: auto;
+    right: 0;
+    width: auto;
+    max-height: 60vh;
+    padding-top: var(--space-3);
+    border-top: 2px solid var(--blue);
+    box-shadow: 0 -8px 24px rgb(15 42 71 / 30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
