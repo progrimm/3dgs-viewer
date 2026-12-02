@@ -34,7 +34,7 @@ and inspect it entirely on the client?_
   scene. The camera frames the central 96 % of splat centres on each axis
   (`coreBounds` in `utils/bounds.js`), not the full bounding box, which would put the scene far
   away.
-- **Orientation fix.** Choose which axis of the file points up: +Y, −Y, +Z or −Z. 3DGS training
+- **Orientation fix.** Choose which axis of the file points up: +X, −X, +Y, −Y, +Z or −Z. 3DGS training
   output (COLMAP convention) usually has −Y up, which is the default. GIS and CAD data usually
   have +Z up. Reset view frames the splat again.
 - **Ellipsoid view.** A slider per pane, "Opaque ellipsoids" 0–100 %, shows the Gaussians

@@ -30,7 +30,7 @@ page open and inspect it entirely on the client?"
 - Resizable panel (260–640 px) and collapsible tools (native <details>).
 - File facts: format, size, splat count, extent with/without floaters, PLY
   header (encoding, properties, SH degree).
-- Orientation fix (up axis +Y/-Y/+Z/-Z) and reset view.
+- Orientation fix (up axis ±X/±Y/±Z) and reset view.
 - Ellipsoid view per pane (slider: opacity towards 1, flat fill cut at 1σ, via a
   Spark object modifier + SparkRenderer falloff/maxStdDev); off for PSNR/SSIM renders.
 - Two-point distance in file units (or m/cm once a scale or local frame is applied).

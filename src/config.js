@@ -38,7 +38,7 @@ export const CAMERA = {
 };
 
 /** Up axis of the file's coordinates, as stored. 3DGS/COLMAP output is usually −y. */
-export const UP_AXES = ['+y', '-y', '+z', '-z'];
+export const UP_AXES = ['+x', '-x', '+y', '-y', '+z', '-z'];
 export const DEFAULT_UP_AXIS = '-y';
 
 /**

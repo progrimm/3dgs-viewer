@@ -3,7 +3,14 @@ import { Quaternion, Vector3 } from 'three';
 import { UP_AXES } from '../src/config.js';
 import { upAxisRotation } from '../src/utils/orientation.js';
 
-const AXIS_VECTORS = { '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
+const AXIS_VECTORS = {
+  '+x': [1, 0, 0],
+  '-x': [-1, 0, 0],
+  '+y': [0, 1, 0],
+  '-y': [0, -1, 0],
+  '+z': [0, 0, 1],
+  '-z': [0, 0, -1],
+};
 
 describe('up-axis rotation', () => {
   it.each(UP_AXES)('turns the file axis %s into +y', (axis) => {

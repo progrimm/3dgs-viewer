@@ -1,7 +1,7 @@
 import { UP_AXES } from '../config.js';
 import Tool from './Tool.jsx';
 
-const LABELS = { '+y': '+Y', '-y': '−Y', '+z': '+Z', '-z': '−Z' };
+const LABELS = { '+x': '+X', '-x': '−X', '+y': '+Y', '-y': '−Y', '+z': '+Z', '-z': '−Z' };
 
 /**
  * Which file axis points up, and a view reset.
